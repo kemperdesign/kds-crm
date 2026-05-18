@@ -5,6 +5,17 @@ import { motion } from 'motion/react';
 
 export default function Login() {
   const { login } = useAuth();
+  const [error, setError] = React.useState<string | null>(null);
+
+  const handleLogin = async () => {
+    setError(null);
+    try {
+      await login();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setError(msg);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#E4E3E0] flex flex-col items-center justify-center p-6 text-[#141414]">
@@ -30,12 +41,16 @@ export default function Login() {
         </p>
 
         <button
-          onClick={login}
+          onClick={handleLogin}
           className="w-full bg-[#141414] text-[#E4E3E0] py-4 px-6 flex items-center justify-center gap-3 hover:opacity-90 transition-all group"
         >
           <LogIn className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
           <span className="font-mono text-sm tracking-widest uppercase">Sign In with Google</span>
         </button>
+
+        {error && (
+          <p className="mt-4 text-xs font-mono text-red-600 break-all">{error}</p>
+        )}
 
         <div className="mt-12 pt-8 border-t border-[#141414]/10 flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 opacity-40" />
