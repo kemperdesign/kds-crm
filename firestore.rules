@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny for everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function isOwner(uid) { return isSignedIn() && request.auth.uid == uid; }
+
+    // --- Entity Validations ---
+    function isValidLead(data) {
+      return data.keys().hasAll(['name', 'status', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.status in ['new', 'contacted', 'qualified', 'proposal', 'won', 'lost']
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidClient(data) {
+      return data.keys().hasAll(['name', 'company', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.company is string && data.company.size() > 0 && data.company.size() <= 200
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['clientId', 'title', 'status', 'createdAt'])
+        && isValidId(data.clientId)
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.status in ['active', 'completed', 'on-hold', 'cancelled']
+        && data.createdAt == request.time;
+    }
+
+    function isValidInteraction(data) {
+      return data.keys().hasAll(['targetId', 'type', 'date', 'authorId'])
+        && isValidId(data.targetId)
+        && data.type in ['email', 'call', 'meeting', 'note']
+        && data.date is timestamp
+        && data.authorId == request.auth.uid;
+    }
+
+    // --- Rules ---
+
+    match /leads/{leadId} {
+      allow read: if isVerified();
+      allow create: if isVerified() && isValidLead(incoming());
+      allow update: if isVerified() 
+        && (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt', 'notes', 'value', 'nextFollowUp']))
+        && incoming().updatedAt == request.time;
+      allow delete: if isVerified(); // In a real app, maybe only admins can delete
+    }
+
+    match /clients/{clientId} {
+      allow read: if isVerified();
+      allow create: if isVerified() && isValidClient(incoming());
+      allow update: if isVerified()
+        && (incoming().diff(existing()).affectedKeys().hasOnly(['name', 'company', 'notes', 'totalValue', 'updatedAt']))
+        && incoming().updatedAt == request.time;
+      allow delete: if isVerified();
+    }
+
+    match /projects/{projectId} {
+      allow read: if isVerified();
+      allow create: if isVerified() && isValidProject(incoming());
+      allow update: if isVerified()
+        && (incoming().diff(existing()).affectedKeys().hasOnly(['title', 'status', 'value', 'cost', 'profit', 'endDate']))
+        && incoming().updatedAt == request.time;
+      allow delete: if isVerified();
+    }
+
+    match /interactions/{interactionId} {
+      allow read: if isVerified();
+      allow create: if isVerified() && isValidInteraction(incoming());
+      // Interactions are generally immutable logs
+      allow update: if false;
+      allow delete: if isVerified();
+    }
+  }
+}

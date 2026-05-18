@@ -1,0 +1,86 @@
+{
+  "entities": {
+    "Lead": {
+      "title": "Lead",
+      "description": "A potential customer or initial inquiry.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "source": { "type": "string" },
+        "company": { "type": "string" },
+        "status": { "type": "string", "enum": ["new", "contacted", "qualified", "proposal", "won", "lost"] },
+        "value": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "nextFollowUp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "status"]
+    },
+    "Client": {
+      "title": "Client",
+      "description": "An established customer who has won at least one proposal.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "company": { "type": "string" },
+        "totalValue": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "company"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "A specific consulting engagement for a client.",
+      "type": "object",
+      "properties": {
+        "clientId": { "type": "string" },
+        "title": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "completed", "on-hold", "cancelled"] },
+        "value": { "type": "number" },
+        "cost": { "type": "number" },
+        "profit": { "type": "number" },
+        "startDate": { "type": "string", "format": "date-time" },
+        "endDate": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clientId", "title", "status"]
+    },
+    "Interaction": {
+      "title": "Interaction",
+      "description": "A log of communication with a lead or client.",
+      "type": "object",
+      "properties": {
+        "targetId": { "type": "string" },
+        "type": { "type": "string", "enum": ["email", "call", "meeting", "note"] },
+        "notes": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "authorId": { "type": "string" }
+      },
+      "required": ["targetId", "type", "date"]
+    }
+  },
+  "firestore": {
+    "/leads/{leadId}": {
+      "schema": "Lead",
+      "description": "Collection of business leads."
+    },
+    "/clients/{clientId}": {
+      "schema": "Client",
+      "description": "Collection of paying clients."
+    },
+    "/projects/{projectId}": {
+      "schema": "Project",
+      "description": "Collection of client projects."
+    },
+    "/interactions/{interactionId}": {
+      "schema": "Interaction",
+      "description": "Communication logs for leads and clients."
+    }
+  }
+}
